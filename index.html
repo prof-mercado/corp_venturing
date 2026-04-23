@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Deal or No Deal: Corporate Acquisition Simulation for BUS 5001 (Missouri S&T). Apply Porter's Five Forces, Ansoff Matrix, and Chapter 14 frameworks to evaluate an M&A target.">
+<meta name="theme-color" content="#003B49">
+<title>Deal or No Deal | BUS 5001</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#F7F7F5;-webkit-text-size-adjust:100%}
+input,textarea,select,button{font-family:Arial,sans-serif;font-size:16px}
+textarea{resize:vertical;min-height:60px}
+input[type="range"]{height:28px;cursor:pointer}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+label{cursor:pointer}
+@media print{.no-print{display:none!important}.print-only{display:block!important}body{background:#fff}}
+.print-only{display:none}
+/* Responsive grid helper */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .nav-label{display:none}
+}
+/* Accessible focus styles */
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid #72BF44;outline-offset:2px}
+/* Smooth scrolling */
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useCallback}=React;
+const C={forest:"#154734",lima:"#72BF44",cyprus:"#003B49",mist:"#B1E4E3",orient:"#005F83",pebble:"#D6D1CA",white:"#FFFFFF",offWhite:"#F7F7F5",darkGray:"#222222",shuttle:"#4A4D50",petra:"#ACA199",red:"#B22222",amber:"#CC8400"};
+/* Note: darkGray darkened from #333 to #222 for WCAG AA contrast. shuttle darkened from #636 to #4A4. red darkened for contrast. amber darkened. */
+
+const TARGET={
+  name:"NovaCast AI",founded:"2021",hq:"Boston, MA",employees:92,arr:"$14M",growth:"85% YoY",
+  raised:"$42M (Series B)",valuation:"$180M (last round)",
+  founders:"Dr. Maya Chen (CEO, PhD Industrial Engineering, MIT) and Dr. Raj Patel (CTO, ex-Siemens, 15 years in predictive systems)",
+  product:"AI/ML platform with proprietary IoT sensors that predicts equipment failures 2-4 weeks before they occur. Reduces unplanned downtime by 40% and maintenance costs by 25%.",
+  customers:"Boeing supplier network, 3 automotive OEMs, 12 food/beverage manufacturers. 94% customer retention rate. Average contract value $180K per year.",
+  tech:"Proprietary sensor hardware plus cloud-based ML models trained on 4.2 billion data points. 14 patents filed, 8 granted. Models improve with each deployment (network effects).",
+  competition:"Siemens MindSphere (enterprise, expensive), PTC ThingWorx (broad IoT), Uptake (direct competitor, similar stage), Augury (vibration-focused). Market is fragmented with no dominant player yet.",
+  risks:"Key-person risk: co-founders hold critical IP knowledge. Hardware plus software model requires capital. Enterprise sales cycles are 6-9 months. Regulatory landscape for industrial AI is evolving."
+};
+const ACQUIRER={
+  name:"Atlas Industrial Technologies",revenue:"$18B",employees:"45,000",
+  divisions:"Advanced Manufacturing, Industrial IoT, Enterprise Logistics",
+  description:"Atlas is a diversified industrial company with strong hardware and physical operations capabilities. Its Industrial IoT division sells connected sensors but lacks AI/ML analytics capability. Atlas has been losing enterprise software deals to pure-play tech competitors. The board wants to accelerate digital transformation.",
+  gap:"Atlas's IoT sensors generate massive data but the company cannot turn it into predictive insights. Customers are asking for AI-powered analytics that Atlas cannot deliver. The company has tried building internally for 2 years with limited results."
+};
+const FORCES_CONTEXT=[
+  {name:"Rivalry Among Competitors",hint:"The predictive maintenance market is fragmented with no player above 8% share. Siemens MindSphere dominates enterprise but is expensive and slow to deploy. Uptake and Augury are direct competitors at similar stage. Price competition is moderate because buyers value accuracy over cost. The market is growing at 28% CAGR, meaning firms are competing for new customers rather than stealing share.",question:"How intense is the competitive rivalry in this market?",low:"Low rivalry: firms coexist",high:"High rivalry: fierce competition"},
+  {name:"Threat of New Entrants",hint:"Barriers include proprietary training data (NovaCast has 4.2 billion data points), 8 granted patents, and deep domain expertise in industrial systems. However, cloud AI tools such as AWS SageMaker and Azure ML are lowering the barrier for software-only entrants. Hardware plus software integration is harder to replicate. Enterprise customer relationships take years to build.",question:"How easy is it for new competitors to enter?",low:"High barriers to entry",high:"Low barriers to entry"},
+  {name:"Threat of Substitutes",hint:"The main substitute is traditional scheduled maintenance, where parts are replaced on a calendar regardless of condition. This is wasteful but familiar to many manufacturers. Some companies use manual inspection or in-house data science teams. However, no substitute matches the accuracy of purpose-built predictive maintenance platforms.",question:"How likely are customers to switch to alternatives?",low:"Low threat: no real substitutes",high:"High threat: many alternatives"},
+  {name:"Bargaining Power of Buyers",hint:"Buyers are large manufacturers such as Boeing suppliers and automotive OEMs with significant purchasing power. However, switching costs are high once a platform is integrated into production lines (6-month implementation). Buyers have limited alternatives with proven accuracy. NovaCast's 94% retention rate suggests strong lock-in, but buyers can demand customization and volume discounts.",question:"How much power do buyers have?",low:"Low: buyers have few options",high:"High: buyers dictate terms"},
+  {name:"Bargaining Power of Suppliers",hint:"NovaCast's key suppliers are semiconductor chip manufacturers for its sensors and cloud computing providers such as AWS. Chip supply has stabilized post-shortage but remains concentrated. Cloud costs represent approximately 18% of revenue, but multiple providers exist. The real supplier constraint is talent: ML engineers with industrial domain expertise are scarce and expensive.",question:"How much power do suppliers have?",low:"Low: many suppliers available",high:"High: suppliers control inputs"}
+];
+const NEWS_EVENTS=[
+  {id:1,headline:"CO-FOUNDER DEPARTURE",source:"TechCrunch, 48 hours ago",body:"NovaCast CTO and co-founder Dr. Raj Patel has announced his departure to launch a competing startup focused on aerospace predictive maintenance. Patel holds deep knowledge of NovaCast's core ML architecture. He is subject to a 12-month non-compete clause. Three senior engineers are rumored to be following him.",framework:"Burns Ch. 14: Talent Flight",question:"How does this news change your assessment of NovaCast as an acquisition target?"},
+  {id:2,headline:"EU REGULATORY SHIFT",source:"Financial Times, 2 weeks ago",body:"The European Parliament has passed the Digital Product Passport Regulation, requiring all manufacturers selling in the EU to provide predictive maintenance data and lifecycle analytics for industrial equipment by 2028. Non-compliance penalties of up to 4% of global revenue. This effectively mandates the kind of analytics NovaCast provides.",framework:"Burns Ch. 14: Market Development",question:"How does this regulatory change affect the market opportunity and the urgency of the deal?"},
+  {id:3,headline:"COMPETITOR ACQUIRED",source:"Wall Street Journal, 1 week ago",body:"Siemens has acquired Uptake Technologies, NovaCast's closest direct competitor, for $500M. The deal gives Siemens an integrated AI analytics layer for its MindSphere platform. Industry analysts say this consolidation signals the predictive maintenance market is entering Phase 2 of the industry life cycle where scale begins to matter (Deans et al., 2003).",framework:"Burns Ch. 14: Industry Life Cycles and Acquisition Pressure",question:"Siemens just bought your target's biggest competitor. How does this change the competitive landscape?"}
+];
+const ENGAGEMENT_MODELS=[
+  {id:"invest",label:"Minority Investment",desc:"Take a 15-20% stake via Atlas's corporate venture fund. Maintain optionality, gain strategic insight, no integration risk yet."},
+  {id:"acquire",label:"Full Acquisition",desc:"Acquire 100% of NovaCast. Full control, capability transfer, but highest integration risk and cost."},
+  {id:"partner",label:"Strategic Partnership",desc:"Multi-year technology licensing or co-development deal. Shared risk, no ownership, but limited control."},
+  {id:"jv",label:"Joint Venture",desc:"Create a new entity combining Atlas hardware with NovaCast AI. Shared ownership, shared risk, shared upside."},
+  {id:"pass",label:"Pass",desc:"Walk away. If risks outweigh benefits, recommend Atlas address the gap another way."}
+];
+const MATRIX_OPTIONS=[
+  {id:"penetration",label:"Market Penetration",desc:"Existing product, existing market"},
+  {id:"product_dev",label:"Product Development",desc:"New product, existing market"},
+  {id:"market_dev",label:"Market Development",desc:"Existing product, new market"},
+  {id:"diversification",label:"Diversification",desc:"New product, new market"}
+];
+const DIVERSIFICATION_TYPES=[
+  {id:"related",label:"Related Diversification",desc:"Within the same industry; operational relatedness offers economies of scale or scope"},
+  {id:"unrelated",label:"Unrelated Diversification",desc:"Beyond the current industry; little or no operational relatedness"},
+  {id:"boundary",label:"On the Boundary",desc:"Elements of both; depends on how you define the industry boundaries"}
+];
+const RELATED_SUBTYPES=[
+  {id:"backward",label:"Backward Vertical Integration",desc:"Becoming your own supplier of a key component or technology"},
+  {id:"forward",label:"Forward Vertical Integration",desc:"Becoming your own distributor or retailer"},
+  {id:"horizontal",label:"Horizontal Integration",desc:"Complementary activities that enhance the core product for the same customers"}
+];
+
+/* ════════ COMPONENTS ════════ */
+function Badge({text,color,bg}){return <span style={{display:"inline-block",fontSize:"12px",fontWeight:"bold",letterSpacing:"2px",padding:"4px 12px",borderRadius:"4px",background:bg||C.mist,color:color||C.forest}}>{text}</span>;}
+function Card({children,accent,style:st}){return <div style={{background:C.white,borderRadius:"10px",border:`1px solid ${C.pebble}`,borderLeft:`4px solid ${accent||C.forest}`,padding:"18px",marginBottom:"14px",...st}}>{children}</div>;}
+
+function NavBar({phase,onBack,canBack}){
+  return <div className="no-print" style={{background:C.cyprus,padding:"12px 16px",display:"flex",alignItems:"center",gap:"12px",position:"sticky",top:0,zIndex:10}}>
+    {canBack?<button onClick={onBack} aria-label="Go back" style={{background:"none",border:`1px solid ${C.white}80`,borderRadius:"6px",padding:"6px 14px",color:C.white,fontSize:"14px",fontWeight:"bold"}}>Back</button>:<div style={{width:"62px"}}/>}
+    <div style={{flex:1}}>
+      <div style={{display:"flex",gap:"4px",marginBottom:"4px"}}>{[1,2,3,4,5,6].map(i=><div key={i} style={{flex:1,height:"5px",borderRadius:"3px",background:i<=phase?C.lima:C.forest,transition:"background 0.3s"}}/>)}</div>
+      <div className="nav-label" style={{fontSize:"13px",color:C.white,fontWeight:"bold"}}>{phase>0&&phase<7?["","The Target","Market Assessment","Strategic Fit","Due Diligence","The Verdict","Your Brief"][phase]:""}</div>
+    </div>
+    <div style={{fontSize:"11px",fontWeight:"bold",letterSpacing:"2px",color:C.lima}}>DEAL OR NO DEAL</div>
+  </div>;
+}
+
+function SliderForce({force,value,onChange,justification,onJustify}){
+  const labels=["Very Low","Low","Moderate","High","Very High"];
+  const colors=[C.lima,C.lima,C.amber,C.red,C.red];
+  return <Card accent={C.orient}>
+    <div style={{fontWeight:"bold",fontSize:"16px",color:C.orient,marginBottom:"8px"}}>{force.name}</div>
+    <div style={{fontSize:"14px",color:C.darkGray,marginBottom:"12px",padding:"10px",background:C.offWhite,borderRadius:"6px",lineHeight:1.5}}>{force.hint}</div>
+    <div style={{marginBottom:"8px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",fontSize:"12px",color:C.shuttle,marginBottom:"6px"}}><span>{force.low}</span><span>{force.high}</span></div>
+      <input type="range" min="1" max="5" value={value} onChange={e=>onChange(parseInt(e.target.value))} style={{width:"100%",accentColor:C.orient}} aria-label={force.name+" rating"}/>
+      <div style={{textAlign:"center",fontSize:"15px",fontWeight:"bold",color:colors[value-1],marginTop:"4px"}}>{labels[value-1]}</div>
+    </div>
+    <textarea value={justification} onChange={e=>onJustify(e.target.value)} placeholder="Brief justification (1-2 sentences)..." rows={2} aria-label={force.name+" justification"} style={{width:"100%",padding:"10px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.4,outline:"none"}}/>
+  </Card>;
+}
+
+function RadioGroup({options,value,onChange,name}){
+  return <div style={{display:"flex",flexDirection:"column",gap:"10px"}}>{options.map(o=><label key={o.id} style={{display:"flex",alignItems:"flex-start",gap:"12px",padding:"12px 14px",borderRadius:"8px",border:`2px solid ${value===o.id?C.orient:C.pebble}`,background:value===o.id?C.orient+"12":C.white,transition:"all 0.2s"}}>
+    <input type="radio" name={name} checked={value===o.id} onChange={()=>onChange(o.id)} style={{marginTop:"4px",accentColor:C.orient,width:"18px",height:"18px",flexShrink:0}}/>
+    <div><div style={{fontWeight:"bold",fontSize:"15px",color:value===o.id?C.orient:C.darkGray}}>{o.label}</div><div style={{fontSize:"13px",color:C.shuttle,marginTop:"3px",lineHeight:1.4}}>{o.desc}</div></div>
+  </label>)}</div>;
+}
+
+function NewsAlert({event,response,onResponse,revealed}){
+  if(!revealed) return null;
+  return <Card accent={C.red} style={{borderLeft:`4px solid ${C.red}`,background:"#FFF5F5"}}>
+    <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"8px",flexWrap:"wrap"}}>
+      <Badge text="BREAKING NEWS" bg={C.red} color={C.white}/>
+      <span style={{fontSize:"12px",color:C.shuttle}}>{event.source}</span>
+    </div>
+    <div style={{fontWeight:"bold",fontSize:"17px",color:C.darkGray,marginBottom:"8px"}}>{event.headline}</div>
+    <div style={{fontSize:"14px",color:C.darkGray,marginBottom:"10px",lineHeight:1.6}}>{event.body}</div>
+    <div style={{fontSize:"12px",fontWeight:"bold",color:C.orient,marginBottom:"8px",padding:"4px 8px",background:C.orient+"12",borderRadius:"4px",display:"inline-block"}}>{event.framework}</div>
+    <div style={{fontSize:"14px",fontWeight:"bold",color:C.darkGray,marginBottom:"8px"}}>{event.question}</div>
+    <textarea value={response} onChange={e=>onResponse(e.target.value)} placeholder="How does this change your assessment? (2-3 sentences)" rows={3} aria-label={"Response to "+event.headline} style={{width:"100%",padding:"10px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.4,outline:"none"}}/>
+  </Card>;
+}
+
+function PrimaryBtn({onClick,children,disabled}){return <button onClick={onClick} disabled={disabled} style={{width:"100%",padding:"14px",borderRadius:"8px",fontWeight:"bold",fontSize:"16px",background:disabled?C.pebble:C.forest,color:C.white,border:"none",marginTop:"10px",opacity:disabled?0.5:1}}>{children}</button>;}
+
+/* ════════ MAIN APP ════════ */
+function App(){
+  const STORAGE_KEY="dealNoDeal_v2_state";
+  const loadSaved=()=>{try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");return s||{};}catch(e){return {};}};
+  const saved=(typeof window!=="undefined")?loadSaved():{};
+  const[phase,setPhase]=useState(saved.phase||0);
+  const[name,setName]=useState(saved.name||"");
+  const[forceRatings,setForceRatings]=useState(saved.forceRatings||[3,3,3,3,3]);
+  const[forceJustifications,setForceJustifications]=useState(saved.forceJustifications||["","","","",""]);
+  const[matrixChoice,setMatrixChoice]=useState(saved.matrixChoice||null);
+  const[divTypeRaw,setDivTypeRaw]=useState(saved.divType||null);
+  const[relatedSubtype,setRelatedSubtype]=useState(saved.relatedSubtype||null);
+  const[fitRationale,setFitRationale]=useState(saved.fitRationale||"");
+  const[newsRevealed,setNewsRevealed]=useState(saved.newsRevealed||[false,false,false]);
+  const[newsResponses,setNewsResponses]=useState(saved.newsResponses||["","",""]);
+  const[ddOverallImpact,setDdOverallImpact]=useState(saved.ddOverallImpact||"");
+  const[engagementModel,setEngagementModel]=useState(saved.engagementModel||null);
+  const[confidence,setConfidence]=useState(saved.confidence||3);
+  const[keyReasons,setKeyReasons]=useState(saved.keyReasons||"");
+  const[biggestRisk,setBiggestRisk]=useState(saved.biggestRisk||"");
+  const[whatChanges,setWhatChanges]=useState(saved.whatChanges||"");
+
+  const divType=divTypeRaw;
+  const setDivType=(v)=>{setDivTypeRaw(v);if(v!=="related"&&v!=="boundary")setRelatedSubtype(null);};
+
+  React.useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify({phase,name,forceRatings,forceJustifications,matrixChoice,divType:divTypeRaw,relatedSubtype,fitRationale,newsRevealed,newsResponses,ddOverallImpact,engagementModel,confidence,keyReasons,biggestRisk,whatChanges}));}catch(e){}},[phase,name,forceRatings,forceJustifications,matrixChoice,divTypeRaw,relatedSubtype,fitRationale,newsRevealed,newsResponses,ddOverallImpact,engagementModel,confidence,keyReasons,biggestRisk,whatChanges]);
+
+  const goTo=useCallback((p)=>{setPhase(p);window.scrollTo(0,0);},[]);
+  const canBack=phase>0&&phase<7;
+  const revealNews=(i)=>{const n=[...newsRevealed];n[i]=true;setNewsRevealed(n);};
+  const setForceRating=(i,v)=>{const n=[...forceRatings];n[i]=v;setForceRatings(n);};
+  const setForceJust=(i,v)=>{const n=[...forceJustifications];n[i]=v;setForceJustifications(n);};
+  const setNewsResp=(i,v)=>{const n=[...newsResponses];n[i]=v;setNewsResponses(n);};
+  const forceLabels=["Very Low","Low","Moderate","High","Very High"];
+  const confLabels=["Very Low","Low","Moderate","High","Very High"];
+  const modelLabel=ENGAGEMENT_MODELS.find(m=>m.id===engagementModel)?.label||"Not selected";
+  const matrixLabel=MATRIX_OPTIONS.find(m=>m.id===matrixChoice)?.label||"Not selected";
+  const divLabel=DIVERSIFICATION_TYPES.find(d=>d.id===divType)?.label||"Not selected";
+  const relLabel=RELATED_SUBTYPES.find(r=>r.id===relatedSubtype)?.label||"N/A";
+  const avgForce=(forceRatings.reduce((a,b)=>a+b,0)/5).toFixed(1);
+
+  const wrap={maxWidth:"750px",margin:"0 auto",padding:"20px 16px"};
+
+  /* ──── WELCOME ──── */
+  if(phase===0) return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:"24px",background:C.cyprus}}>
+    <div style={{maxWidth:"560px",width:"100%",textAlign:"center"}}>
+      <Badge text="BUS 5001 | SESSION 14.3"/>
+      <h1 style={{fontSize:"clamp(28px, 6vw, 40px)",fontWeight:"bold",color:C.white,margin:"14px 0"}}>Deal or No Deal</h1>
+      <p style={{fontSize:"17px",color:C.mist,marginBottom:"24px"}}>Corporate Acquisition Simulation</p>
+      <div style={{textAlign:"left",padding:"18px",borderRadius:"10px",background:C.forest,marginBottom:"20px"}}>
+        <p style={{fontSize:"15px",color:C.mist,marginBottom:"12px",lineHeight:1.5}}><strong style={{color:C.white}}>The Scenario:</strong> You are on the corporate development team at <strong style={{color:C.lima}}>Atlas Industrial Technologies</strong>, an $18B diversified industrial company. Your board wants to accelerate digital transformation. A promising AI startup has caught your attention.</p>
+        <p style={{fontSize:"15px",color:C.mist,marginBottom:"14px",lineHeight:1.5}}><strong style={{color:C.white}}>Your Job:</strong> Evaluate the target using Chapter 14 frameworks, navigate real-time due diligence surprises, and make a recommendation: invest, acquire, partner, joint venture, or pass.</p>
+        <div style={{fontSize:"12px",fontWeight:"bold",letterSpacing:"2px",color:C.lima,marginBottom:"8px"}}>HOW IT WORKS</div>
+        {["Phase 1: Review the target company profile","Phase 2: Assess the market (Porter's Five Forces)","Phase 3: Evaluate strategic fit and diversification type","Phase 4: Navigate due diligence curveballs","Phase 5: Make your final recommendation","Phase 6: Generate your investment brief"].map((t,i)=>
+          <p key={i} style={{fontSize:"14px",color:C.mist,margin:"4px 0",lineHeight:1.4}}>{t}</p>
+        )}
+      </div>
+      <input type="text" placeholder="Enter your name" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&name.trim()&&goTo(1)} aria-label="Your name" style={{width:"100%",padding:"14px",borderRadius:"8px",textAlign:"center",fontSize:"18px",background:C.forest,border:`2px solid ${C.lima}50`,color:C.white,outline:"none",marginBottom:"12px"}}/>
+      <PrimaryBtn onClick={()=>name.trim()&&goTo(1)} disabled={!name.trim()}>Enter the Deal Room</PrimaryBtn>
+    </div>
+  </div>;
+
+  /* ──── PHASE 1: TARGET ──── */
+  if(phase===1) return <><NavBar phase={1} onBack={()=>goTo(0)} canBack={canBack}/>
+  <div style={wrap}>
+    <Badge text="PHASE 1: THE TARGET"/>
+    <h2 style={{fontSize:"clamp(22px,5vw,28px)",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Meet NovaCast AI</h2>
+    <p style={{fontSize:"15px",color:C.shuttle,marginBottom:"18px",lineHeight:1.5}}>Review the target company profile carefully. You will use this information throughout the simulation.</p>
+    <Card accent={C.forest}><div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"8px"}}>THE ACQUIRER: ATLAS INDUSTRIAL TECHNOLOGIES</div>
+      <p style={{fontSize:"14px",color:C.darkGray,marginBottom:"8px",lineHeight:1.5}}>{ACQUIRER.description}</p>
+      <p style={{fontSize:"14px",color:C.orient,fontWeight:"bold",lineHeight:1.5}}>{ACQUIRER.gap}</p>
+    </Card>
+    <Card accent={C.orient}><div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"10px"}}>THE TARGET: NOVACAST AI</div>
+      <div className="grid-2" style={{marginBottom:"10px"}}>
+        {[["Founded",TARGET.founded],["HQ",TARGET.hq],["Employees",TARGET.employees],["ARR",TARGET.arr],["Growth",TARGET.growth],["Total Raised",TARGET.raised],["Last Valuation",TARGET.valuation]].map(([k,v])=>
+          <div key={k} style={{padding:"8px 12px",borderRadius:"6px",background:C.offWhite}}><span style={{fontSize:"12px",fontWeight:"bold",color:C.shuttle}}>{k}: </span><span style={{fontSize:"14px",fontWeight:"bold",color:C.darkGray}}>{v}</span></div>
+        )}
+      </div>
+    </Card>
+    {[["FOUNDERS & LEADERSHIP",TARGET.founders,C.forest],["PRODUCT",TARGET.product,C.orient],["CUSTOMERS",TARGET.customers,C.forest],["TECHNOLOGY & IP",TARGET.tech,C.orient],["COMPETITIVE LANDSCAPE",TARGET.competition,C.forest],["KEY RISKS",TARGET.risks,C.red]].map(([label,text,accent])=>
+      <Card key={label} accent={accent}><div style={{fontSize:"12px",fontWeight:"bold",letterSpacing:"2px",color:accent,marginBottom:"6px"}}>{label}</div><p style={{fontSize:"14px",color:C.darkGray,lineHeight:1.6}}>{text}</p></Card>
+    )}
+    <PrimaryBtn onClick={()=>goTo(2)}>Proceed to Market Assessment</PrimaryBtn>
+  </div></>;
+
+  /* ──── PHASE 2: PORTER'S FIVE FORCES ──── */
+  if(phase===2) return <><NavBar phase={2} onBack={()=>goTo(1)} canBack={canBack}/>
+  <div style={wrap}>
+    <Badge text="PHASE 2: MARKET ASSESSMENT"/>
+    <h2 style={{fontSize:"clamp(22px,5vw,28px)",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Porter's Five Forces Analysis</h2>
+    <p style={{fontSize:"15px",color:C.shuttle,marginBottom:"8px",lineHeight:1.5}}>Rate each competitive force in the <strong>predictive maintenance software market</strong>. Use the industry context provided to inform your ratings.</p>
+    <p style={{fontSize:"13px",color:C.orient,fontStyle:"italic",marginBottom:"18px"}}>Tip: For a deeper assessment, spend 2-3 minutes researching the predictive maintenance software market before rating.</p>
+    {FORCES_CONTEXT.map((f,i)=><SliderForce key={i} force={f} value={forceRatings[i]} onChange={v=>setForceRating(i,v)} justification={forceJustifications[i]} onJustify={v=>setForceJust(i,v)}/>)}
+    <Card accent={C.lima} style={{background:C.mist+"30"}}>
+      <div style={{fontSize:"13px",fontWeight:"bold",color:C.forest,marginBottom:"6px"}}>MARKET ATTRACTIVENESS SUMMARY</div>
+      <p style={{fontSize:"14px",color:C.forest,lineHeight:1.5}}>Average force strength: <strong>{avgForce}/5</strong>. {avgForce<=2.5?"The market appears relatively attractive with manageable competitive pressures.":avgForce<=3.5?"The market has moderate competitive pressures. Opportunities exist but risks are real.":"The market faces strong competitive pressures. Entry or acquisition carries significant risk."}</p>
+    </Card>
+    <PrimaryBtn onClick={()=>goTo(3)}>Proceed to Strategic Fit</PrimaryBtn>
+  </div></>;
+
+  /* ──── PHASE 3: STRATEGIC FIT ──── */
+  if(phase===3) return <><NavBar phase={3} onBack={()=>goTo(2)} canBack={canBack}/>
+  <div style={wrap}>
+    <Badge text="PHASE 3: STRATEGIC FIT"/>
+    <h2 style={{fontSize:"clamp(22px,5vw,28px)",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Strategic Fit Analysis</h2>
+    <p style={{fontSize:"15px",color:C.shuttle,marginBottom:"18px",lineHeight:1.5}}>Apply Chapter 14 frameworks to assess how NovaCast fits Atlas's growth strategy.</p>
+    <Card accent={C.orient}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.orient,marginBottom:"10px"}}>1. Where does this deal sit on the Product/Market Matrix? (Burns, Fig 14.3)</div>
+      <RadioGroup options={MATRIX_OPTIONS} value={matrixChoice} onChange={setMatrixChoice} name="matrix"/>
+    </Card>
+    <Card accent={C.forest}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.forest,marginBottom:"10px"}}>2. Is this related or unrelated diversification for Atlas? (Burns, Ch. 14)</div>
+      <RadioGroup options={DIVERSIFICATION_TYPES} value={divType} onChange={setDivType} name="divtype"/>
+    </Card>
+    {(divType==="related"||divType==="boundary")&&<Card accent={C.orient}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.orient,marginBottom:"10px"}}>3. If related, which type? (Burns, Ch. 14)</div>
+      <RadioGroup options={RELATED_SUBTYPES} value={relatedSubtype} onChange={setRelatedSubtype} name="relsubtype"/>
+    </Card>}
+    <Card accent={C.lima}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.forest,marginBottom:"10px"}}>Explain your strategic fit rationale in 2-3 sentences.</div>
+      <textarea value={fitRationale} onChange={e=>setFitRationale(e.target.value)} placeholder="Why is this the right classification? What operational relatedness (or lack thereof) drives your answer?" rows={4} aria-label="Strategic fit rationale" style={{width:"100%",padding:"12px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.5,outline:"none"}}/>
+    </Card>
+    {(()=>{const needsSubtype=(divType==="related"||divType==="boundary");const ok=!!matrixChoice&&!!divType&&(!needsSubtype||!!relatedSubtype);return<>
+      {!ok&&<div style={{fontSize:"13px",color:C.amber,marginTop:"4px",textAlign:"center"}}>Select a matrix position{!divType?", diversification type":""}{needsSubtype&&!relatedSubtype?", and subtype":""} to continue.</div>}
+      <PrimaryBtn onClick={()=>ok&&goTo(4)} disabled={!ok}>Proceed to Due Diligence</PrimaryBtn>
+    </>;})()}
+  </div></>;
+
+  /* ──── PHASE 4: DUE DILIGENCE ──── */
+  if(phase===4) return <><NavBar phase={4} onBack={()=>goTo(3)} canBack={canBack}/>
+  <div style={wrap}>
+    <Badge text="PHASE 4: DUE DILIGENCE"/>
+    <h2 style={{fontSize:"clamp(22px,5vw,28px)",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Due Diligence War Room</h2>
+    <p style={{fontSize:"15px",color:C.shuttle,marginBottom:"18px",lineHeight:1.5}}>You are deep in due diligence when three breaking developments land on your desk. Each one changes the risk calculus. Reveal them one at a time and assess the impact.</p>
+    {NEWS_EVENTS.map((ev,i)=><div key={i}>
+      {!newsRevealed[i]&&(i===0||newsRevealed[i-1])&&<button onClick={()=>revealNews(i)} style={{width:"100%",padding:"14px",borderRadius:"8px",fontWeight:"bold",fontSize:"15px",background:C.red,color:C.white,border:"none",marginBottom:"14px",animation:"pulse 2s infinite"}}>
+        Reveal Breaking News #{i+1}
+      </button>}
+      <NewsAlert event={ev} response={newsResponses[i]} onResponse={v=>setNewsResp(i,v)} revealed={newsRevealed[i]}/>
+    </div>)}
+    {newsRevealed[2]&&<Card accent={C.forest} style={{marginTop:"8px"}}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.forest,marginBottom:"10px"}}>OVERALL IMPACT: Considering all three developments together, has your enthusiasm for this deal increased or decreased? Why?</div>
+      <textarea value={ddOverallImpact} onChange={e=>setDdOverallImpact(e.target.value)} placeholder="Synthesize how these three events collectively change your view of the deal..." rows={4} aria-label="Overall due diligence impact" style={{width:"100%",padding:"12px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.5,outline:"none"}}/>
+    </Card>}
+    {newsRevealed[2]&&<PrimaryBtn onClick={()=>goTo(5)}>Proceed to Final Verdict</PrimaryBtn>}
+  </div>
+  <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}`}</style>
+  </>;
+
+  /* ──── PHASE 5: VERDICT ──── */
+  if(phase===5) return <><NavBar phase={5} onBack={()=>goTo(4)} canBack={canBack}/>
+  <div style={wrap}>
+    <Badge text="PHASE 5: THE VERDICT"/>
+    <h2 style={{fontSize:"clamp(22px,5vw,28px)",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Your Recommendation</h2>
+    <p style={{fontSize:"15px",color:C.shuttle,marginBottom:"18px",lineHeight:1.5}}>Based on everything you have analyzed, make your recommendation to Atlas's board.</p>
+    <Card accent={C.orient}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.orient,marginBottom:"10px"}}>1. Choose your engagement model (Burns, Ch. 14)</div>
+      <RadioGroup options={ENGAGEMENT_MODELS} value={engagementModel} onChange={setEngagementModel} name="engagement"/>
+    </Card>
+    <Card accent={C.forest}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.forest,marginBottom:"10px"}}>2. Confidence level in your recommendation</div>
+      <div style={{display:"flex",justifyContent:"space-between",fontSize:"13px",color:C.shuttle,marginBottom:"6px"}}><span>Very Low</span><span>Very High</span></div>
+      <input type="range" min="1" max="5" value={confidence} onChange={e=>setConfidence(parseInt(e.target.value))} style={{width:"100%",accentColor:C.forest}} aria-label="Confidence level"/>
+      <div style={{textAlign:"center",fontSize:"16px",fontWeight:"bold",color:C.forest,marginTop:"4px"}}>{confLabels[confidence-1]}</div>
+    </Card>
+    <Card accent={C.orient}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.orient,marginBottom:"10px"}}>3. What are your 3-4 key reasons for this recommendation?</div>
+      <textarea value={keyReasons} onChange={e=>setKeyReasons(e.target.value)} placeholder="List the strongest arguments supporting your choice..." rows={4} aria-label="Key reasons" style={{width:"100%",padding:"12px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.5,outline:"none"}}/>
+    </Card>
+    <Card accent={C.red}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.red,marginBottom:"10px"}}>4. What is the single biggest risk to this deal, and how would you mitigate it?</div>
+      <textarea value={biggestRisk} onChange={e=>setBiggestRisk(e.target.value)} placeholder="Identify the risk and your proposed mitigation strategy..." rows={3} aria-label="Biggest risk" style={{width:"100%",padding:"12px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.5,outline:"none"}}/>
+    </Card>
+    <Card accent={C.lima}>
+      <div style={{fontSize:"15px",fontWeight:"bold",color:C.forest,marginBottom:"10px"}}>5. What would change your mind? Under what conditions would you switch your recommendation?</div>
+      <textarea value={whatChanges} onChange={e=>setWhatChanges(e.target.value)} placeholder="What assumptions is your recommendation most sensitive to? What is your Plan B?" rows={3} aria-label="What would change" style={{width:"100%",padding:"12px",borderRadius:"6px",border:`1px solid ${C.pebble}`,fontSize:"14px",lineHeight:1.5,outline:"none"}}/>
+    </Card>
+    {!engagementModel&&<div style={{fontSize:"13px",color:C.amber,marginTop:"4px",textAlign:"center"}}>Select an engagement model to generate your brief.</div>}
+    <PrimaryBtn onClick={()=>engagementModel&&goTo(6)} disabled={!engagementModel}>Generate Investment Brief</PrimaryBtn>
+  </div></>;
+
+  /* ──── PHASE 6: BRIEF ──── */
+  if(phase===6){
+    const forceColors=r=>r<=2?C.lima:r<=3?C.amber:C.red;
+    return <><NavBar phase={6} onBack={()=>goTo(5)} canBack={canBack}/>
+    <div style={{...wrap,maxWidth:"800px"}}>
+      <div className="no-print" style={{textAlign:"center",marginBottom:"18px"}}>
+        <Badge text="PHASE 6: YOUR BRIEF"/>
+        <h2 style={{fontSize:"24px",fontWeight:"bold",color:C.forest,margin:"10px 0"}}>Investment Brief Generated</h2>
+        <p style={{fontSize:"14px",color:C.shuttle,marginBottom:"14px"}}>Review your brief below. Print or screenshot to submit on Canvas.</p>
+        <button onClick={()=>window.print()} style={{padding:"12px 28px",borderRadius:"8px",fontWeight:"bold",fontSize:"15px",background:C.lima,color:C.forest,border:"none"}}>Print Brief</button>
+      </div>
+
+      <div style={{background:C.white,border:`2px solid ${C.forest}`,borderRadius:"10px",overflow:"hidden"}}>
+        {/* Header */}
+        <div style={{background:C.cyprus,padding:"18px",textAlign:"center"}}>
+          <div style={{fontSize:"11px",fontWeight:"bold",letterSpacing:"3px",color:C.lima}}>BUS 5001 | CORPORATE ENTREPRENEURSHIP | SESSION 14.3</div>
+          <div style={{fontSize:"22px",fontWeight:"bold",color:C.white,margin:"8px 0"}}>Corporate Acquisition Investment Brief</div>
+          <div style={{fontSize:"14px",color:C.mist}}>Prepared by: {name} | {new Date().toLocaleDateString()}</div>
+        </div>
+        {/* Verdict banner */}
+        <div style={{background:C.forest,padding:"14px 18px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>
+          <div><div style={{fontSize:"11px",fontWeight:"bold",color:C.lima,letterSpacing:"2px"}}>RECOMMENDATION</div><div style={{fontSize:"20px",fontWeight:"bold",color:C.white}}>{modelLabel}</div></div>
+          <div style={{textAlign:"right"}}><div style={{fontSize:"11px",fontWeight:"bold",color:C.lima,letterSpacing:"2px"}}>CONFIDENCE</div><div style={{fontSize:"20px",fontWeight:"bold",color:C.white}}>{confLabels[confidence-1]}</div></div>
+        </div>
+
+        <div style={{padding:"18px"}}>
+          {/* Deal summary */}
+          <div className="grid-2" style={{marginBottom:"16px"}}>
+            <div style={{padding:"12px",background:C.offWhite,borderRadius:"6px",borderLeft:`3px solid ${C.orient}`}}>
+              <div style={{fontSize:"11px",fontWeight:"bold",color:C.orient,letterSpacing:"1px"}}>TARGET</div>
+              <div style={{fontSize:"15px",fontWeight:"bold",color:C.darkGray}}>{TARGET.name}</div>
+              <div style={{fontSize:"13px",color:C.shuttle}}>{TARGET.arr} ARR | {TARGET.growth} | Valued at {TARGET.valuation}</div>
+            </div>
+            <div style={{padding:"12px",background:C.offWhite,borderRadius:"6px",borderLeft:`3px solid ${C.forest}`}}>
+              <div style={{fontSize:"11px",fontWeight:"bold",color:C.forest,letterSpacing:"1px"}}>ACQUIRER</div>
+              <div style={{fontSize:"15px",fontWeight:"bold",color:C.darkGray}}>{ACQUIRER.name}</div>
+              <div style={{fontSize:"13px",color:C.shuttle}}>{ACQUIRER.revenue} revenue | {ACQUIRER.employees} employees</div>
+            </div>
+          </div>
+
+          {/* Strategic Fit */}
+          <div style={{marginBottom:"16px"}}>
+            <div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"8px",borderBottom:`2px solid ${C.orient}`,paddingBottom:"4px"}}>STRATEGIC FIT ANALYSIS</div>
+            <div className="grid-3" style={{marginBottom:"10px"}}>
+              {[["MATRIX POSITION",matrixLabel],["DIVERSIFICATION",divLabel],["SUBTYPE",relLabel]].map(([k,v])=>
+                <div key={k} style={{padding:"10px",background:C.offWhite,borderRadius:"6px",textAlign:"center"}}><div style={{fontSize:"10px",fontWeight:"bold",color:C.shuttle}}>{k}</div><div style={{fontSize:"13px",fontWeight:"bold",color:C.darkGray,marginTop:"2px"}}>{v}</div></div>
+              )}
+            </div>
+            {fitRationale&&<div style={{fontSize:"13px",color:C.darkGray,fontStyle:"italic",lineHeight:1.5}}>{fitRationale}</div>}
+          </div>
+
+          {/* Five Forces */}
+          <div style={{marginBottom:"16px"}}>
+            <div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"8px",borderBottom:`2px solid ${C.orient}`,paddingBottom:"4px"}}>PORTER'S FIVE FORCES ASSESSMENT</div>
+            {FORCES_CONTEXT.map((f,i)=><div key={i} style={{marginBottom:"8px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"10px",flexWrap:"wrap"}}>
+                <span style={{fontSize:"13px",width:"200px",color:C.shuttle,flexShrink:0}}>{f.name}</span>
+                <div style={{flex:1,minWidth:"100px",height:"14px",borderRadius:"4px",background:C.pebble+"50"}}><div style={{height:"100%",borderRadius:"4px",width:`${(forceRatings[i]/5)*100}%`,background:forceColors(forceRatings[i])}}/></div>
+                <span style={{fontSize:"13px",fontWeight:"bold",width:"70px",color:C.darkGray}}>{forceLabels[forceRatings[i]-1]}</span>
+              </div>
+              {forceJustifications[i]&&<div style={{fontSize:"12px",color:C.darkGray,fontStyle:"italic",marginTop:"3px",paddingLeft:"4px",lineHeight:1.4}}>{forceJustifications[i]}</div>}
+            </div>)}
+            <div style={{fontSize:"13px",color:C.shuttle,marginTop:"6px"}}>Average: {avgForce}/5 | Market attractiveness: {avgForce<=2.5?"High":avgForce<=3.5?"Moderate":"Low"}</div>
+          </div>
+
+          {/* Due Diligence */}
+          <div style={{marginBottom:"16px"}}>
+            <div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"8px",borderBottom:`2px solid ${C.orient}`,paddingBottom:"4px"}}>DUE DILIGENCE: KEY DEVELOPMENTS</div>
+            {NEWS_EVENTS.map((ev,i)=><div key={i} style={{marginBottom:"10px",padding:"10px",background:C.offWhite,borderRadius:"6px",borderLeft:`3px solid ${C.red}`}}>
+              <div style={{fontSize:"13px",fontWeight:"bold",color:C.darkGray}}>{ev.headline}</div>
+              <div style={{fontSize:"12px",color:C.orient,marginBottom:"3px"}}>{ev.framework}</div>
+              {newsResponses[i]&&<div style={{fontSize:"13px",color:C.darkGray,fontStyle:"italic",lineHeight:1.4}}>Assessment: {newsResponses[i]}</div>}
+            </div>)}
+            {ddOverallImpact&&<div style={{fontSize:"13px",color:C.darkGray,lineHeight:1.5}}><strong>Overall Impact:</strong> {ddOverallImpact}</div>}
+          </div>
+
+          {/* Recommendation */}
+          <div style={{marginBottom:"16px"}}>
+            <div style={{fontSize:"13px",fontWeight:"bold",letterSpacing:"2px",color:C.orient,marginBottom:"8px",borderBottom:`2px solid ${C.orient}`,paddingBottom:"4px"}}>RECOMMENDATION RATIONALE</div>
+            {keyReasons&&<div style={{fontSize:"13px",color:C.darkGray,marginBottom:"8px",lineHeight:1.5}}><strong>Key Reasons:</strong> {keyReasons}</div>}
+            {biggestRisk&&<div style={{fontSize:"13px",color:C.darkGray,marginBottom:"8px",lineHeight:1.5}}><strong>Biggest Risk and Mitigation:</strong> {biggestRisk}</div>}
+            {whatChanges&&<div style={{fontSize:"13px",color:C.darkGray,lineHeight:1.5}}><strong>What Would Change This Recommendation:</strong> {whatChanges}</div>}
+          </div>
+        </div>
+
+        <div style={{background:C.offWhite,padding:"12px 18px",textAlign:"center",borderTop:`1px solid ${C.pebble}`}}>
+          <div style={{fontSize:"12px",color:C.shuttle}}>BUS 5001: Corporate Entrepreneurship | Missouri S&T | Chapter 14 Simulation</div>
+        </div>
+      </div>
+
+      <div className="no-print" style={{marginTop:"18px",textAlign:"center"}}>
+        <button onClick={()=>{if(!window.confirm("Start over? This will erase your saved answers."))return;try{localStorage.removeItem(STORAGE_KEY);}catch(e){}setPhase(0);setName("");setForceRatings([3,3,3,3,3]);setForceJustifications(["","","","",""]);setMatrixChoice(null);setDivType(null);setRelatedSubtype(null);setFitRationale("");setNewsRevealed([false,false,false]);setNewsResponses(["","",""]);setDdOverallImpact("");setEngagementModel(null);setConfidence(3);setKeyReasons("");setBiggestRisk("");setWhatChanges("");}} style={{padding:"12px 24px",borderRadius:"8px",fontWeight:"bold",fontSize:"14px",background:C.pebble,color:C.darkGray,border:"none"}}>Start Over</button>
+      </div>
+    </div></>;}
+  return null;
+}
+ReactDOM.render(<App/>,document.getElementById("root"));
+</script>
+</body>
+</html>
